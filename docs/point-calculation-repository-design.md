@@ -4,7 +4,8 @@
 
 関連: [共有牌姿表現の設計](https://github.com/bgnori/mahjong-workspace/blob/main/docs/shared-hand-representation-design.md)、
 [HandSnapshotの段階設計](https://github.com/bgnori/mahjong-workspace/blob/main/docs/hand-snapshot-phase-design.md)、
-[Leanモジュール方針](https://github.com/bgnori/mahjong-workspace/blob/main/docs/lean-module-policy.md)
+[Leanモジュール方針](https://github.com/bgnori/mahjong-workspace/blob/main/docs/lean-module-policy.md)、
+[用語集](./glossary.md)
 
 ## 目的と位置付け
 
