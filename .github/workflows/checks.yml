@@ -48,7 +48,9 @@ jobs:
       - name: Fetch imported Mathlib cache
         working-directory: mahjong-score-calculation
         run: |
-          lake exe cache get $(find MahjongScore.lean ../mahjong-domain-core/MahjongDomain \
+          lake exe cache get $(find MahjongScore.lean MahjongScoreTests.lean \
+            MahjongScore MahjongScoreTests \
+            ../mahjong-domain-core/MahjongDomain \
             -name '*.lean' -exec sed -n \
             's/^\(public \)\?import \(Mathlib\..*\)$/\2/p' {} + | sort -u)
       - name: Build and collect metrics
@@ -56,7 +58,8 @@ jobs:
         run: |
           python3 ../mahjong-domain-core/scripts/measure_lean_build.py \
             --output "$RUNNER_TEMP/lean-build-metrics.json" \
-            --module MahjongScore.lean -- lake build
+            --module MahjongScore/Settlement/DeltaC.lean \
+            -- lake build MahjongScore MahjongScoreTests
       - name: Save Lean build metrics
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

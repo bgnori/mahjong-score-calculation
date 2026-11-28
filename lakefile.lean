@@ -11,3 +11,5 @@ require mahjongDomain from "../mahjong-domain-core"
 
 @[default_target]
 lean_lib MahjongScore
+
+lean_lib MahjongScoreTests
