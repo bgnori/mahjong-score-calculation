@@ -111,25 +111,25 @@ def sequenceWinningWait
   | .honor _ => none
 
 def placementsOnMelds :
-    Nat → List ScoringMeld → Tile → List WinningPlacement
+    Nat → List MentsuCandidate → Tile → List WinningPlacement
   | _, [], _ => []
   | index, meld :: rest, tile =>
       let here :=
         match meld with
-        | .sequence suit start _ _ =>
-            match sequenceWinningWait suit start tile with
+        | .shuntsu sequence =>
+            match sequenceWinningWait sequence.suit sequence.start tile with
             | some wait => [.sequence index wait]
             | none => []
-        | .triplet meldTile _ _ =>
+        | .koutsu meldTile =>
             if tile == meldTile then [.triplet index] else []
       here ++ placementsOnMelds (index + 1) rest tile
 
 def winningPlacements (shape : HandShape) (winningTile : Tile) :
     List WinningPlacement :=
   match shape with
-  | .standard pair concealedMelds =>
-      (if pair == winningTile then [.pair] else []) ++
-        placementsOnMelds 0 concealedMelds winningTile
+  | .standard decomposition =>
+      (if decomposition.pair.tile == winningTile then [.pair] else []) ++
+        placementsOnMelds 0 decomposition.mentsuCandidates winningTile
   | .sevenPairs => [.pair]
   | .thirteenOrphans _ => [.pair]
 
@@ -154,13 +154,14 @@ def effectiveMelds
     (shape : HandShape)
     (placement : WinningPlacement) : List ScoringMeld :=
   match shape with
-  | .standard _ concealedMelds =>
+  | .standard decomposition =>
       fixedScoringMelds hand ++
-        effectiveConcealedMelds method placement 0 concealedMelds
+        effectiveConcealedMelds method placement 0
+          (decomposition.mentsuCandidates.map ScoringMeld.ofCandidate)
   | .sevenPairs | .thirteenOrphans _ => []
 
 def shapePair? : HandShape → Option Tile
-  | .standard pair _ => some pair
+  | .standard decomposition => some decomposition.pair.tile
   | .thirteenOrphans pair => some pair
   | .sevenPairs => none
 

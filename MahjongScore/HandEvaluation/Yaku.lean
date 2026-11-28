@@ -106,10 +106,10 @@ def isPinfu
     (placement : WinningPlacement)
     (melds : List ScoringMeld) : Bool :=
   match shape, placement with
-  | .standard pair _, .sequence _ .ryanmen =>
+  | .standard decomposition, .sequence _ .ryanmen =>
       handIsClosed input.hand &&
         melds.all ScoringMeld.isSequence &&
-        !isValuePair pair input.context
+        !isValuePair decomposition.pair.tile input.context
   | _, _ => false
 
 def contextYakuAwards (context : HandEvaluationContext) (closed : Bool) :

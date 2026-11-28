@@ -108,6 +108,62 @@ def countedYakumanInput : HandEvaluationInput :=
         uraDoraIndicators := [.normal s2, .normal s2, .normal s2] }
     rules := commonYonmaRules }
 
+def ambiguousMentsuInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m1, .normal m1, .normal m1,
+       .normal m2, .normal m2, .normal m2,
+       .normal m3, .normal m3, .normal m3,
+       .normal p4, .normal p5, .normal p6, .normal s5, .normal s5]
+    context := evaluationContext m3 .ron
+    rules := commonYonmaRules }
+
+def ambiguousSequence : MentsuCandidate :=
+  .shuntsu ⟨.man, ⟨0, by decide⟩⟩
+
+def pinSequence : MentsuCandidate :=
+  .shuntsu ⟨.pin, ⟨3, by decide⟩⟩
+
+example :
+    standardShapes ambiguousMentsuInput =
+      [.standard ⟨⟨s5⟩, [.koutsu m1, .koutsu m2, .koutsu m3, pinSequence]⟩,
+       .standard ⟨⟨s5⟩, [ambiguousSequence, ambiguousSequence, ambiguousSequence,
+         pinSequence]⟩] := by
+  native_decide
+
+example :
+    (standardShapes (openTanyaoInput true)).all (fun shape =>
+      match shape with
+      | .standard decomposition =>
+          decomposition.mentsuCandidates.length == 3 &&
+            Tile.all.all (fun tile =>
+              decomposition.counts tile == (openTanyaoInput true).hand.normalizedStanding tile)
+      | _ => false) = true ∧
+      (standardShapes (openTanyaoInput true)).length > 0 := by
+  native_decide
+
+example :
+    let input := { openTanyaoInput true with
+      hand := { (openTanyaoInput true).hand with fixedMelds := [.ankan m1] } }
+    let shape := HandShape.standard
+      ⟨⟨p5⟩, [.shuntsu ⟨.pin, 1⟩, .shuntsu ⟨.sou, 2⟩, .shuntsu ⟨.sou, 5⟩]⟩
+    standardShapes input = [shape] ∧
+      effectiveMelds input.hand .tsumo shape (.sequence 2 .ryanmen) =
+        [.triplet m1 false true, .sequence .pin 1 false false,
+         .sequence .sou 2 false false, .sequence .sou 5 false false] := by
+  native_decide
+
+example :
+    winningPlacements
+      (.standard ⟨⟨s5⟩, [ambiguousSequence, ambiguousSequence, .koutsu m3]⟩) m3 =
+      [.sequence 0 .penchan, .sequence 1 .penchan, .triplet 2] := by
+  native_decide
+
+example :
+    effectiveMelds ambiguousMentsuInput.hand .ron
+      (.standard ⟨⟨s5⟩, [.koutsu m3, ambiguousSequence]⟩) (.triplet 0) =
+      [.triplet m3 true false, .sequence .man ⟨0, by decide⟩ false false] := by
+  native_decide
+
 example :
     (evaluateHand pinfuTsumoInput).map
       (fun result => (result.value.han, result.value.fu, result.value.baseValue)) =

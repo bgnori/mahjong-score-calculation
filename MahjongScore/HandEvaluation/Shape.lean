@@ -15,7 +15,7 @@ inductive ScoringMeld where
   deriving DecidableEq, Repr, BEq
 
 inductive HandShape where
-  | standard (pair : Tile) (concealedMelds : List ScoringMeld)
+  | standard (decomposition : MentsuHandDecomposition)
   | sevenPairs
   | thirteenOrphans (pair : Tile)
   deriving DecidableEq, Repr
@@ -90,7 +90,7 @@ def sequenceFromFirstTile (tile : Tile) : Option MentsuCandidate :=
         none
   | .honor _ => none
 
-def decomposeMeldsFuel : Nat → Nat → TileCounts → List (List ScoringMeld)
+def decomposeMeldsFuel : Nat → Nat → TileCounts → List (List MentsuCandidate)
   | 0, _, _ => []
   | Nat.succ _fuel, 0, counts =>
       if counts.total == 0 then [[]] else []
@@ -101,7 +101,7 @@ def decomposeMeldsFuel : Nat → Nat → TileCounts → List (List ScoringMeld)
           let triplets :=
             if 3 ≤ counts tile then
               (decomposeMeldsFuel fuel needed (removeCopies counts tile 3)).map
-                (ScoringMeld.triplet tile false false :: ·)
+                (MentsuCandidate.koutsu tile :: ·)
             else
               []
           let sequences :=
@@ -110,12 +110,12 @@ def decomposeMeldsFuel : Nat → Nat → TileCounts → List (List ScoringMeld)
             | some candidate =>
                 if candidate.orderedTiles.all (fun part => 0 < counts part) then
                   (decomposeMeldsFuel fuel needed (removeMeld counts candidate)).map
-                    (ScoringMeld.ofCandidate candidate :: ·)
+                    (candidate :: ·)
                 else
                   []
           triplets ++ sequences
 
-def decomposeMelds (counts : TileCounts) (needed : Nat) : List (List ScoringMeld) :=
+def decomposeMelds (counts : TileCounts) (needed : Nat) : List (List MentsuCandidate) :=
   decomposeMeldsFuel (counts.total + 1) needed counts
 
 def standardShapes (input : HandEvaluationInput) : List HandShape :=
@@ -128,7 +128,8 @@ def standardShapes (input : HandEvaluationInput) : List HandShape :=
     Tile.all.flatMap fun tile =>
       if 2 ≤ counts tile then
         let remaining := removeCopies counts tile 2
-        (decomposeMelds remaining needed).map (HandShape.standard tile)
+        (decomposeMelds remaining needed).map fun candidates =>
+          .standard ⟨⟨tile⟩, candidates⟩
       else
         []
 

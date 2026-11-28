@@ -54,7 +54,7 @@ def calculateFu
   match shape with
   | .sevenPairs => 25
   | .thirteenOrphans _ => 0
-  | .standard pair _ =>
+  | .standard decomposition =>
       let melds := effectiveMelds input.hand input.context.method shape placement
       if isPinfuTsumo input shape placement melds then
         20
@@ -63,7 +63,7 @@ def calculateFu
           if handIsClosed input.hand && input.context.method == .ron then 10 else 0
         let tsumoFu := if input.context.method == .tsumo then 2 else 0
         let rawFu := 20 + closedRonFu + tsumoFu +
-          pairFu pair input.context input.rules +
+          pairFu decomposition.pair.tile input.context input.rules +
           (melds.map meldFu).foldl (· + ·) 0 +
           waitFu placement
         let minimumFu :=
