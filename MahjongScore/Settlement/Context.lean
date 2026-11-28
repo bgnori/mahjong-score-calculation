@@ -20,6 +20,7 @@ structure WinSettlementContext where
   method : WinMethod
   winnersByPriority : List PlayerId
   discarder : Option PlayerId
+  dealer : PlayerId
   deriving DecidableEq, Repr
 
 inductive SettlementError where
@@ -29,6 +30,7 @@ inductive SettlementError where
   | discarderIsWinner
   | unexpectedDiscarder
   | multipleTsumoWinners
+  | invalidHandValue
   | invalidKyotakuTableRow
   | invalidKyotakuBalance
   deriving DecidableEq, Repr

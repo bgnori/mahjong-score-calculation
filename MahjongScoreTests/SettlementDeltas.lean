@@ -7,12 +7,14 @@ open MahjongScore
 def doubleRon : WinSettlementContext :=
   { method := .ron
     winnersByPriority := [.player3, .player2]
-    discarder := some .player1 }
+    discarder := some .player1
+    dealer := .player4 }
 
 def tsumo : WinSettlementContext :=
   { method := .tsumo
     winnersByPriority := [.player4]
-    discarder := none }
+    discarder := none
+    dealer := .player1 }
 
 example :
     calculateDeltaB tenhouJantamaYonmaKyotakuRow 3000 doubleRon =
@@ -46,7 +48,8 @@ example :
 
 example :
     calculateDeltaC tenhouJantamaYonmaHonbaRow 1
-      { method := .ron, winnersByPriority := [.player1], discarder := some .player1 } =
+      { method := .ron, winnersByPriority := [.player1], discarder := some .player1,
+        dealer := .player4 } =
       .error .discarderIsWinner := by
   rfl
 
@@ -62,6 +65,7 @@ example :
 
 example :
     calculateDeltaB tenhouJantamaYonmaKyotakuRow 1000
-      { method := .ron, winnersByPriority := [], discarder := some .player1 } =
+      { method := .ron, winnersByPriority := [], discarder := some .player1,
+        dealer := .player4 } =
       .error .noWinners := by
   rfl
