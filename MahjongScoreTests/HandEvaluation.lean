@@ -1,0 +1,225 @@
+module
+
+public import MahjongScore
+public meta import MahjongScore.HandEvaluation.Types
+public meta import MahjongScore.HandEvaluation.Evaluator
+
+open MahjongDomain MahjongScore
+
+def evaluationHand (tiles : List Tile37) : HandSnapshot :=
+  { standing := Tile37Counts.ofList tiles
+    fixedMelds := [] }
+
+def evaluationContext (winningTile : Tile) (method : WinMethod) :
+    HandEvaluationContext :=
+  { winningTile := .normal winningTile
+    prevalentWind := .east
+    seatWind := .south
+    method
+    riichi := .none
+    ippatsu := false
+    haitei := false
+    houtei := false
+    rinshan := false
+    chankan := false
+    tenhou := false
+    chiihou := false
+    doraIndicators := []
+    uraDoraIndicators := [] }
+
+def pinfuTsumoInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m2, .normal m3, .normal m4,
+       .normal p2, .normal p3, .normal p4, .normal p5, .normal p5,
+       .normal s4, .normal s5, .normal s6, .normal s6, .normal s7, .normal s8]
+    context := evaluationContext m2 .tsumo
+    rules := commonYonmaRules }
+
+def pinfuRedTsumoInput : HandEvaluationInput :=
+  { pinfuTsumoInput with
+    hand := evaluationHand
+      [.normal m2, .normal m3, .normal m4,
+       .normal p2, .normal p3, .normal p4, .normal p5, .akaFive .pin,
+       .normal s4, .normal s5, .normal s6, .normal s6, .normal s7, .normal s8] }
+
+def pinfuRonInput : HandEvaluationInput :=
+  { pinfuTsumoInput with
+    context := evaluationContext m2 .ron }
+
+def openTanyaoInput (openTanyao : Bool) : HandEvaluationInput :=
+  { hand :=
+      { standing := Tile37Counts.ofList
+          [.normal p2, .normal p3, .normal p4,
+           .normal s3, .normal s4, .normal s5, .normal s6, .normal s7, .normal s8,
+           .normal p5, .normal p5]
+        fixedMelds := [.pon m2 .toimen] }
+    context := evaluationContext s8 .ron
+    rules := { commonYonmaRules with openTanyao } }
+
+def chiitoitsuInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m1, .normal m1, .normal m3, .normal m3,
+       .normal p4, .normal p4, .normal p7, .normal p7,
+       .normal s2, .normal s2, .normal s4, .normal s4, .normal s6, .normal s6]
+    context := evaluationContext m1 .ron
+    rules := commonYonmaRules }
+
+def yakuhaiRonInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m1, .normal m2, .normal m3,
+       .normal p4, .normal p5, .normal p6,
+       .normal s7, .normal s8, .normal s9,
+       .normal z5, .normal z5, .normal z5, .normal s2, .normal s2]
+    context := evaluationContext z5 .ron
+    rules := commonYonmaRules }
+
+def doraOnlyInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m1, .normal m2, .normal m3, .normal m4, .normal m5, .normal m6,
+       .normal p1, .normal p2, .normal p3,
+       .normal s2, .normal s3, .normal s4, .normal p5, .normal p5]
+    context :=
+      { evaluationContext m2 .ron with
+        doraIndicators := [.normal m1] }
+    rules := commonYonmaRules }
+
+def kokushiInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m1, .normal m9, .normal p1, .normal p9,
+       .normal s1, .normal s9,
+       .normal z1, .normal z2, .normal z3, .normal z4,
+       .normal z5, .normal z6, .normal z7, .normal m1]
+    context :=
+      { evaluationContext m1 .ron with
+        doraIndicators := [.normal m9] }
+    rules := commonYonmaRules }
+
+def countedYakumanInput : HandEvaluationInput :=
+  { hand := evaluationHand
+      [.normal m2, .normal m3, .normal m4, .normal m2, .normal m3, .normal m4,
+       .normal p5, .normal p6, .normal p7, .normal s6, .normal s7, .normal s8,
+       .normal s5, .normal s5]
+    context :=
+      { evaluationContext m2 .tsumo with
+        riichi := .doubleRiichi
+        ippatsu := true
+        haitei := true
+        doraIndicators := [.normal m1, .normal m1, .normal p4]
+        uraDoraIndicators := [.normal s2, .normal s2, .normal s2] }
+    rules := commonYonmaRules }
+
+example :
+    (evaluateHand pinfuTsumoInput).map
+      (fun result => (result.value.han, result.value.fu, result.value.baseValue)) =
+      .ok (3, 20, 640) := by
+  native_decide
+
+example :
+    (evaluateHand pinfuRedTsumoInput).map
+      (fun result =>
+        (result.value.han, result.value.fu, result.value.doraCount, result.value.baseValue)) =
+      .ok (4, 20, 1, 1280) := by
+  native_decide
+
+example :
+    (evaluateHand pinfuRonInput).map
+      (fun result => (result.value.han, result.value.fu, result.value.baseValue)) =
+      .ok (2, 30, 480) := by
+  native_decide
+
+example :
+    (evaluateHand (openTanyaoInput true)).map
+      (fun result => (result.value.han, result.value.fu, result.value.baseValue)) =
+      .ok (1, 30, 240) := by
+  native_decide
+
+example :
+    evaluateHand (openTanyaoInput false) = .error .noYaku := by
+  native_decide
+
+example :
+    (evaluateHand chiitoitsuInput).map
+      (fun result => (result.value.han, result.value.fu, result.value.baseValue)) =
+      .ok (2, 25, 400) := by
+  native_decide
+
+example :
+    (evaluateHand yakuhaiRonInput).map
+      (fun result => (result.value.han, result.value.fu, result.value.baseValue)) =
+      .ok (1, 40, 320) := by
+  native_decide
+
+example : evaluateHand doraOnlyInput = .error .noYaku := by
+  native_decide
+
+example :
+    evaluateHand
+      { pinfuTsumoInput with
+        context := { pinfuTsumoInput.context with
+          riichi := .riichi
+          doraIndicators := [.normal m1]
+          uraDoraIndicators := [] } } =
+      .error .invalidContext := by
+  native_decide
+
+example :
+    evaluateHand
+      { pinfuTsumoInput with
+        context := { pinfuTsumoInput.context with winningTile := .normal m1 } } =
+      .error .winningTileMissing := by
+  native_decide
+
+example :
+    (evaluateHand kokushiInput).map
+      (fun result =>
+        (result.value.han, result.value.doraCount, result.value.yakumanUnits,
+          result.value.baseValue, result.value.limit)) =
+      .ok (0, 2, 2, 16000, .yakuman 2) := by
+  native_decide
+
+example :
+    (evaluateHand countedYakumanInput).map
+      (fun result =>
+        (result.value.han, result.value.yakumanUnits, result.value.doraCount,
+          result.value.baseValue, result.value.limit,
+          result.value.yaku.any (fun award => award.yaku == Yaku.kazoeYakuman))) =
+      .ok (13, 1, 5, 8000, .yakuman 1, true) := by
+  native_decide
+
+example :
+    (evaluateHand
+      { kokushiInput with
+        rules := { commonYonmaRules with doubleYakuman := false } }).map
+      (fun result => (result.value.yakumanUnits, result.value.baseValue)) =
+      .ok (1, 8000) := by
+  native_decide
+
+example :
+    resolveHandLimit 5 30 0 commonYonmaRules = (.mangan, 2000) := by
+  rfl
+
+example :
+    resolveHandLimit 4 30 0 commonYonmaRules = (.none, 1920) := by
+  rfl
+
+example :
+    resolveHandLimit 4 30 0 { commonYonmaRules with kiriageMangan := true } =
+      (.mangan, 2000) := by
+  rfl
+
+example :
+    resolveHandLimit 0 0 2 commonYonmaRules = (.yakuman 2, 16000) := by
+  rfl
+
+example :
+    resolveHandLimit 13 30 0 { commonYonmaRules with kazoeYakuman := false } =
+      (.sanbaiman, 6000) := by
+  rfl
+
+example :
+    (evaluateHand
+      { pinfuRedTsumoInput with
+        rules := { commonYonmaRules with akaDora := false } }).map
+      (fun result => (result.value.han, result.value.doraCount, result.value.baseValue)) =
+      .ok (3, 0, 640) := by
+  native_decide

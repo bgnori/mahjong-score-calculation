@@ -58,7 +58,7 @@ jobs:
         run: |
           python3 ../mahjong-domain-core/scripts/measure_lean_build.py \
             --output "$RUNNER_TEMP/lean-build-metrics.json" \
-            --module MahjongScore/Settlement/DeltaA.lean \
+            --module MahjongScore/HandEvaluation/Evaluator.lean \
             -- lake build MahjongScore MahjongScoreTests
       - name: Save Lean build metrics
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
