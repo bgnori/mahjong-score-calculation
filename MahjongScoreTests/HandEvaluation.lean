@@ -3,8 +3,14 @@ module
 public import MahjongScore
 public meta import MahjongScore.HandEvaluation.Types
 public meta import MahjongScore.HandEvaluation.Evaluator
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Util.AssertNoSorry
 
 open MahjongDomain MahjongScore
+
+assert_no_sorry winningPlacements_selectedComponent
+assert_no_sorry winningPlacements_isWinningInterpretation
+assert_no_sorry winningPlacements_hand_isWinningInterpretation
 
 def evaluationHand (tiles : List Tile37) : HandSnapshot :=
   { standing := Tile37Counts.ofList tiles
@@ -156,6 +162,61 @@ example :
     winningPlacements
       (.standard ⟨⟨s5⟩, [ambiguousSequence, ambiguousSequence, .koutsu m3]⟩) m3 =
       [.sequence 0 .penchan, .sequence 1 .penchan, .triplet 2] := by
+  native_decide
+
+def overlappingSequenceShape : MentsuHandDecomposition :=
+  ⟨⟨z3⟩, [.shuntsu ⟨.man, 0⟩, .shuntsu ⟨.man, 2⟩, .koutsu p7, .koutsu s8]⟩
+
+def overlappingSequenceBefore : TileCounts :=
+  TileCounts.ofList [m1, m2, m3, m4, m5, p7, p7, p7, s8, s8, s8, z3, z3]
+
+example :
+    winningPlacements (.standard overlappingSequenceShape) m3 =
+      [.sequence 0 .penchan, .sequence 1 .ryanmen] ∧
+    overlappingSequenceShape.IsWinningInterpretation overlappingSequenceBefore m3
+      (.inr (.shuntsu ⟨.man, 0⟩)) ∧
+    overlappingSequenceShape.IsWinningInterpretation overlappingSequenceBefore m3
+      (.inr (.shuntsu ⟨.man, 2⟩)) ∧
+    ¬ overlappingSequenceShape.IsWinningInterpretation overlappingSequenceBefore m3
+      (.inr (.shuntsu ⟨.pin, 0⟩)) ∧
+    ¬ overlappingSequenceShape.IsWinningInterpretation overlappingSequenceBefore m3
+      (.inl ⟨z3⟩) := by
+  unfold MentsuHandDecomposition.IsWinningInterpretation
+  native_decide
+
+example :
+    let shape : MentsuHandDecomposition :=
+      ⟨⟨s5⟩, [ambiguousSequence, ambiguousSequence, .koutsu m3]⟩
+    (WinningPlacement.sequence 0 .penchan).selectedComponent? shape =
+      (WinningPlacement.sequence 1 .penchan).selectedComponent? shape ∧
+    (WinningPlacement.sequence 3 .penchan).selectedComponent? shape = none := by
+  native_decide
+
+example :
+    overlappingSequenceShape.IsWinningInterpretation
+      (removeOne overlappingSequenceShape.counts z3) z3 (.inl ⟨z3⟩) ∧
+    overlappingSequenceShape.IsWinningInterpretation
+      (removeOne overlappingSequenceShape.counts p7) p7 (.inr (.koutsu p7)) ∧
+    ¬ overlappingSequenceShape.IsWinningInterpretation
+      (removeOne overlappingSequenceShape.counts m9) m9
+      (.inr (.shuntsu ⟨.man, 0⟩)) := by
+  unfold MentsuHandDecomposition.IsWinningInterpretation
+  native_decide
+
+example :
+    let input := { openTanyaoInput true with
+      hand :=
+        { (openTanyaoInput true).hand with
+          standing := Tile37Counts.ofList
+            [.normal p2, .normal p3, .normal p4,
+             .normal s3, .normal s4, .akaFive .sou, .normal s6, .normal s7, .normal s8,
+             .normal p5, .normal p5] } }
+    let shape : MentsuHandDecomposition :=
+      ⟨⟨p5⟩, [.shuntsu ⟨.pin, 1⟩, .shuntsu ⟨.sou, 2⟩, .shuntsu ⟨.sou, 5⟩]⟩
+    standardShapes input = [.standard shape] ∧
+      Tile.all.all (fun tile => shape.counts tile == input.hand.normalizedStanding tile) ∧
+      input.hand.occupiedCounts (.akaFive .sou) = 1 ∧
+      input.hand.fixedMelds.length = 1 := by
   native_decide
 
 example :
