@@ -12,6 +12,122 @@ assert_no_sorry winningPlacements_selectedComponent
 assert_no_sorry winningPlacements_isWinningInterpretation
 assert_no_sorry winningPlacements_hand_isWinningInterpretation
 
+namespace LegacySpecialShapes
+
+-- These are the score predicates immediately before migration in d88c468.
+private def isSevenPairs (counts : TileCounts) : Bool :=
+  (Tile.all.all (fun tile => counts tile == 0 || counts tile == 2)) &&
+    ((Tile.all.filter (fun tile => counts tile == 2)).length == 7)
+
+private def isThirteenOrphans (counts : TileCounts) : Bool :=
+  let validCounts := Tile.all.all fun tile =>
+    if decide tile.IsTerminalOrHonor then counts tile == 1 || counts tile == 2
+    else counts tile == 0
+  let pairCount := (Tile.all.filter (fun tile => counts tile == 2)).length
+  validCounts && pairCount == 1
+
+private theorem pairCount_eq_card (counts : TileCounts) :
+    (Tile.all.filter (fun tile => counts tile == 2)).length =
+      (Finset.univ.filter (fun tile => counts tile = 2)).card := by
+  have nodup : Tile.all.Nodup := by decide
+  have all : Tile.all.toFinset = Finset.univ := by
+    ext tile
+    simp [Tile.mem_all]
+  have h := List.toFinset_card_of_nodup
+    (nodup.filter (fun tile => counts tile == 2))
+  simpa [List.toFinset_filter, all] using h.symm
+
+theorem sevenPairs_eq_core (counts : TileCounts) :
+    isSevenPairs counts = TileCounts.isSevenPairs counts := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [isSevenPairs, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true,
+    beq_iff_eq, pairCount_eq_card, TileCounts.isSevenPairs_eq_true_iff,
+    TileCounts.IsSevenPairs]
+  constructor
+  · rintro ⟨all, card⟩
+    exact ⟨fun tile => all tile (Tile.mem_all tile), card⟩
+  · rintro ⟨all, card⟩
+    exact ⟨fun tile _ => all tile, card⟩
+
+theorem thirteenOrphans_eq_core (counts : TileCounts) :
+    isThirteenOrphans counts = TileCounts.isThirteenOrphans counts := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [isThirteenOrphans, Bool.and_eq_true, List.all_eq_true, beq_iff_eq,
+    pairCount_eq_card, TileCounts.isThirteenOrphans_eq_true_iff]
+  constructor
+  · rintro ⟨all, card⟩
+    let pairs := Finset.univ.filter (fun tile => counts tile = 2)
+    have pairsCard : pairs.card = 1 := card
+    obtain ⟨pair, hpairs⟩ := Finset.card_eq_one.mp pairsCard
+    have pairCount : counts pair = 2 := by
+      have mem : pair ∈ pairs := by rw [hpairs]; simp
+      exact (Finset.mem_filter.mp mem).2
+    have valid : ∀ tile, if tile ∈ orphanKinds then counts tile = 1 ∨ counts tile = 2
+        else counts tile = 0 := by
+      intro tile
+      have h := all tile (Tile.mem_all tile)
+      simpa [mem_orphanKinds, Bool.or_eq_true, beq_iff_eq] using h
+    have pairMem : pair ∈ orphanKinds := by
+      by_contra notMem
+      have zero := valid pair
+      simp [notMem] at zero
+      omega
+    refine ⟨pair, pairMem, ?_⟩
+    intro tile
+    have hvalid := valid tile
+    by_cases same : tile = pair
+    · subst tile
+      simp [Multiset.count_add, orphanTiles_count, pairMem, pairCount]
+    · have notTwo : counts tile ≠ 2 := by
+        intro count
+        have mem : tile ∈ pairs := Finset.mem_filter.mpr ⟨Finset.mem_univ _, count⟩
+        rw [hpairs] at mem
+        simp only [Finset.mem_singleton] at mem
+        exact same mem
+      by_cases orphan : tile ∈ orphanKinds
+      · simp [orphan, notTwo] at hvalid
+        simp [Multiset.count_add, orphanTiles_count, orphan, same, hvalid]
+      · simp [orphan] at hvalid
+        simp [Multiset.count_add, orphanTiles_count, orphan, same, hvalid]
+  · rintro ⟨pair, pairMem, hc⟩
+    have countsEq : ∀ tile, counts tile =
+        (if tile ∈ orphanKinds then 1 else 0) + if tile = pair then 1 else 0 := by
+      intro tile
+      simpa [Multiset.count_add, orphanTiles_count, Multiset.count_singleton] using hc tile
+    have card : (Finset.univ.filter (fun tile => counts tile = 2)).card = 1 := by
+      have pairs : Finset.univ.filter (fun tile => counts tile = 2) = {pair} := by
+        ext tile
+        by_cases same : tile = pair
+        · subst tile
+          simp [countsEq, pairMem]
+        · by_cases orphan : tile ∈ orphanKinds <;>
+            simp [countsEq, orphan, same]
+      simp [pairs]
+    refine ⟨?_, card⟩
+    intro tile _
+    have h := countsEq tile
+    by_cases orphan : tile ∈ orphanKinds
+    · have terminal := (mem_orphanKinds tile).mp orphan
+      by_cases same : tile = pair
+      · subst tile
+        simp [pairMem] at h
+        simp [terminal, h]
+      · simp [orphan, same] at h
+        simp [terminal, h]
+    · have different : tile ≠ pair := by
+        intro same
+        subst tile
+        exact orphan pairMem
+      have notTerminal : ¬ tile.IsTerminalOrHonor :=
+        fun terminal => orphan ((mem_orphanKinds tile).mpr terminal)
+      simp [notTerminal, orphan, different] at h ⊢
+      exact h
+
+assert_no_sorry sevenPairs_eq_core
+assert_no_sorry thirteenOrphans_eq_core
+
+end LegacySpecialShapes
+
 def evaluationHand (tiles : List Tile37) : HandSnapshot :=
   { standing := Tile37Counts.ofList tiles
     fixedMelds := [] }
