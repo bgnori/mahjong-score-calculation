@@ -2,19 +2,13 @@ module
 
 public import MahjongDomain.HandSnapshot
 public import MahjongScore.Settlement.Context
+public import MahjongDomain.Rules
 
 @[expose] public section
 
 namespace MahjongScore
 
 open MahjongDomain
-
-inductive Wind where
-  | east
-  | south
-  | west
-  | north
-  deriving DecidableEq, Repr, BEq
 
 inductive RiichiState where
   | none

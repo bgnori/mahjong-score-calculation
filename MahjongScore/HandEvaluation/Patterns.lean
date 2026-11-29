@@ -20,32 +20,6 @@ inductive WinningPlacement where
   | triplet (index : Nat)
   deriving DecidableEq, Repr, BEq
 
-def Wind.tile : Wind → Tile
-  | .east => .honor ⟨0, by decide⟩
-  | .south => .honor ⟨1, by decide⟩
-  | .west => .honor ⟨2, by decide⟩
-  | .north => .honor ⟨3, by decide⟩
-
-def isHonor : Tile → Bool
-  | .honor _ => true
-  | .suited _ _ => false
-
-def isTerminal : Tile → Bool
-  | .suited _ rank => rank.val == 0 || rank.val == 8
-  | .honor _ => false
-
-def isTerminalOrHonor (tile : Tile) : Bool :=
-  isTerminal tile || isHonor tile
-
-def isDragon : Tile → Bool
-  | .honor rank => rank.val ≥ 4
-  | .suited _ _ => false
-
-def isWindTile (tile : Tile) : Bool :=
-  match tile with
-  | .honor rank => rank.val < 4
-  | .suited _ _ => false
-
 def isGreen : Tile → Bool
   | .honor rank => rank.val == 5
   | .suited .sou rank =>
@@ -54,29 +28,10 @@ def isGreen : Tile → Bool
   | .suited .man _ => false
   | .suited .pin _ => false
 
-def doraTileAfter (tile : Tile) : Tile :=
-  match tile with
-  | .suited suit rank =>
-      if h : rank.val = 8 then
-        .suited suit ⟨0, by omega⟩
-      else
-        .suited suit ⟨rank.val + 1, by omega⟩
-  | .honor rank =>
-      if h : rank.val < 4 then
-        if h3 : rank.val = 3 then
-          .honor ⟨0, by omega⟩
-        else
-          .honor ⟨rank.val + 1, by omega⟩
-      else
-        if h6 : rank.val = 6 then
-          .honor ⟨4, by omega⟩
-        else
-          .honor ⟨rank.val + 1, by omega⟩
-
 def countDoraIndicators (hand : HandSnapshot) (indicators : List Tile37) : Nat :=
   indicators.foldl
     (fun count indicator =>
-      count + hand.normalizedOccupiedCounts (doraTileAfter indicator.normalized))
+      count + hand.normalizedOccupiedCounts (Tile.doraAfter indicator.normalized))
     0
 
 def countAkaDora (hand : HandSnapshot) : Nat :=

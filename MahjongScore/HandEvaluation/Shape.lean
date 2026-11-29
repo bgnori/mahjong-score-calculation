@@ -133,17 +133,6 @@ def standardShapes (input : HandEvaluationInput) : List HandShape :=
       else
         []
 
-def isSevenPairs (counts : TileCounts) : Bool :=
-  (Tile.all.all (fun tile => counts tile == 0 || counts tile == 2)) &&
-    ((Tile.all.filter (fun tile => counts tile == 2)).length == 7)
-
-def isThirteenOrphans (counts : TileCounts) : Bool :=
-  let validCounts := Tile.all.all fun tile =>
-    if decide tile.IsTerminalOrHonor then counts tile == 1 || counts tile == 2
-    else counts tile == 0
-  let pairCount := (Tile.all.filter (fun tile => counts tile == 2)).length
-  validCounts && pairCount == 1
-
 def thirteenOrphansPair? (counts : TileCounts) : Option Tile :=
   Tile.all.find? (fun tile => counts tile == 2)
 
@@ -151,9 +140,9 @@ def enumerateHandShapes (input : HandEvaluationInput) : List HandShape :=
   let regular := standardShapes input
   if input.hand.fixedMelds.isEmpty then
     let sevenPairs :=
-      if isSevenPairs input.hand.normalizedStanding then [.sevenPairs] else []
+      if TileCounts.isSevenPairs input.hand.normalizedStanding then [.sevenPairs] else []
     let thirteenOrphans :=
-      if isThirteenOrphans input.hand.normalizedStanding then
+      if TileCounts.isThirteenOrphans input.hand.normalizedStanding then
         match thirteenOrphansPair? input.hand.normalizedStanding with
         | some pair => [.thirteenOrphans pair]
         | none => []
@@ -163,15 +152,12 @@ def enumerateHandShapes (input : HandEvaluationInput) : List HandShape :=
   else
     regular
 
-def hasValidPhysicalCopies (hand : HandSnapshot) : Bool :=
-  Tile37.all.all (fun tile => hand.occupiedCounts tile ≤ tile.capacity)
-
 def validateHandEvaluationInput
     (input : HandEvaluationInput) : Except HandEvaluationError Unit := do
   if input.hand.fixedMelds.length > 4 ||
       Tile37Counts.total input.hand.standing + 3 * input.hand.fixedMelds.length != 14 then
     throw .invalidHandSize
-  if !hasValidPhysicalCopies input.hand then
+  if !decide input.hand.hasValidPhysicalCopies then
     throw .invalidTileCounts
   if !input.hand.hasValidMeldCompositions then
     throw .invalidMeldComposition

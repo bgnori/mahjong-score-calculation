@@ -1,15 +1,13 @@
 module
 
 public import MahjongScore.PointVector
+public import MahjongDomain.Rules
 
 @[expose] public section
 
 namespace MahjongScore
 
-inductive WinMethod where
-  | ron
-  | tsumo
-  deriving DecidableEq, Repr, BEq
+open MahjongDomain
 
 /--
 For ron, `winnersByPriority` is ordered from the winner nearest the discarder to the farthest.

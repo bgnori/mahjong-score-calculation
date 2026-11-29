@@ -28,7 +28,7 @@ def presentSuitCount (counts : TileCounts) : Nat :=
   (Suit.all.filter (hasSuit counts)).length
 
 def hasHonors (counts : TileCounts) : Bool :=
-  Tile.all.any fun tile => isHonor tile && counts tile > 0
+  Tile.all.any fun tile => Tile.isHonor tile && counts tile > 0
 
 def allTilesSatisfy (counts : TileCounts) (predicate : Tile → Bool) : Bool :=
   Tile.all.all fun tile => counts tile == 0 || predicate tile
@@ -90,14 +90,14 @@ def hasIipeikou (melds : List ScoringMeld) : Bool :=
 
 def meldHasTerminalOrHonor : ScoringMeld → Bool
   | .sequence _ start _ _ => start.val == 0 || start.val == 6
-  | .triplet tile _ _ => isTerminalOrHonor tile
+  | .triplet tile _ _ => Tile.isTerminalOrHonor tile
 
 def meldHasTerminal : ScoringMeld → Bool
   | .sequence _ start _ _ => start.val == 0 || start.val == 6
-  | .triplet tile _ _ => isTerminal tile
+  | .triplet tile _ _ => Tile.isTerminal tile
 
 def isValuePair (pair : Tile) (context : HandEvaluationContext) : Bool :=
-  isDragon pair || pair == context.prevalentWind.tile ||
+  Tile.isDragon pair || pair == context.prevalentWind.tile ||
     pair == context.seatWind.tile
 
 def isPinfu
@@ -131,7 +131,7 @@ def yakuhaiAwards
       awards ++
         awardIf (tile == input.context.prevalentWind.tile) .yakuhai 1 ++
         awardIf (tile == input.context.seatWind.tile) .yakuhai 1 ++
-        awardIf (isDragon tile) .yakuhai 1)
+        awardIf (Tile.isDragon tile) .yakuhai 1)
     []
 
 def regularShapeYaku
@@ -144,20 +144,20 @@ def regularShapeYaku
   let pair := shapePair? shape
   let isSevenPairs := match shape with | .sevenPairs => true | _ => false
   let hasHonor := hasHonors counts
-  let allSimple := allTilesSatisfy counts (fun tile => !isTerminalOrHonor tile)
-  let allTerminalOrHonor := allTilesSatisfy counts isTerminalOrHonor
+  let allSimple := allTilesSatisfy counts (fun tile => !Tile.isTerminalOrHonor tile)
+  let allTerminalOrHonor := allTilesSatisfy counts Tile.isTerminalOrHonor
   let hasSequence := sequenceCount melds > 0
   let allTriplets := melds.length == 4 && melds.all ScoringMeld.isTriplet
   let chanta :=
     match pair with
     | some tile =>
-        !isSevenPairs && hasHonor && hasSequence && isTerminalOrHonor tile &&
+        !isSevenPairs && hasHonor && hasSequence && Tile.isTerminalOrHonor tile &&
           melds.all meldHasTerminalOrHonor
     | none => false
   let junchan :=
     match pair with
     | some tile =>
-        !isSevenPairs && !hasHonor && hasSequence && isTerminal tile &&
+        !isSevenPairs && !hasHonor && hasSequence && Tile.isTerminal tile &&
           melds.all meldHasTerminal
     | none => false
   let suitCount := presentSuitCount counts
@@ -182,7 +182,7 @@ def regularShapeYaku
   awardIf (concealedTripletCount melds >= 3) .sanankou 2 ++
   awardIf ((melds.filter ScoringMeld.isKan).length >= 3) .sankantsu 2 ++
   awardIf (hasSanshokuDoukou melds) .sanshokuDoukou 2 ++
-  awardIf (dragonTriplets == 2 && pair.any isDragon) .shousangen 2 ++
+  awardIf (dragonTriplets == 2 && pair.any Tile.isDragon) .shousangen 2 ++
   awardIf (allTerminalOrHonor && (allTriplets || isSevenPairs)) .honroutou 2 ++
   awardIf isSevenPairs .chiitoitsu 2
 
@@ -190,7 +190,7 @@ def isKokushiThirteenSided (input : HandEvaluationInput) : Bool :=
   let counts := removeCopies input.hand.normalizedStanding
     input.context.winningTile.normalized 1
   Tile.all.all fun tile =>
-    if isTerminalOrHonor tile then counts tile == 1 else counts tile == 0
+    if Tile.isTerminalOrHonor tile then counts tile == 1 else counts tile == 0
 
 def chuurenSuit? (input : HandEvaluationInput) : Option Suit :=
   if !input.hand.fixedMelds.isEmpty then
@@ -225,8 +225,8 @@ def yakumanShapeAwards
   let windTriplets := tripletCountOf melds windTiles
   let dragonTriplets := tripletCountOf melds dragonTiles
   let concealedTriplets := concealedTripletCount melds
-  let allHonors := allTilesSatisfy counts isHonor
-  let allTerminals := allTilesSatisfy counts isTerminal
+  let allHonors := allTilesSatisfy counts Tile.isHonor
+  let allTerminals := allTilesSatisfy counts Tile.isTerminal
   let allGreen := allTilesSatisfy counts isGreen
   let kokushi := match shape with | .thirteenOrphans _ => true | _ => false
   let chuuren := chuurenSuit? input
@@ -249,7 +249,7 @@ def yakumanShapeAwards
     | none => 0
   let awards :=
     awardIf (dragonTriplets == 3) .daisangen 0 ++
-    awardIf (windTriplets == 3 && pair.any isWindTile) .shousuushii 0 ++
+    awardIf (windTriplets == 3 && pair.any Tile.isWind) .shousuushii 0 ++
     (if daisuushiiUnits > 0 then [yakumanAward .daisuushii daisuushiiUnits] else []) ++
     (if suuankouUnits > 0 then [yakumanAward .suuankou suuankouUnits] else []) ++
     awardIf ((melds.filter ScoringMeld.isKan).length == 4) .suukantsu 0 ++

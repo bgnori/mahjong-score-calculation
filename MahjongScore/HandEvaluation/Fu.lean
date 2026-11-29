@@ -12,7 +12,7 @@ def roundUpFu (fu : Nat) : Nat :=
   ((fu + 9) / 10) * 10
 
 def pairFu (pair : Tile) (context : HandEvaluationContext) (rules : ScoringRules) : Nat :=
-  let isDragonPair := isDragon pair
+  let isDragonPair := Tile.isDragon pair
   let isRoundWindPair := pair == context.prevalentWind.tile
   let isSeatWindPair := pair == context.seatWind.tile
   let windFu :=
@@ -27,7 +27,7 @@ def meldFu : ScoringMeld → Nat
   | .sequence _ _ _ _ => 0
   | .triplet tile isOpen isKan =>
       let base := if isOpen then 2 else 4
-      let terminalMultiplier := if isTerminalOrHonor tile then 2 else 1
+      let terminalMultiplier := if Tile.isTerminalOrHonor tile then 2 else 1
       let kanMultiplier := if isKan then 4 else 1
       base * terminalMultiplier * kanMultiplier
 
