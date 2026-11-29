@@ -152,6 +152,41 @@ def enumerateHandShapes (input : HandEvaluationInput) : List HandShape :=
   else
     regular
 
+theorem not_sevenPairs_mem_standardShapes
+    (input : HandEvaluationInput) :
+    .sevenPairs ∉ standardShapes input := by
+  unfold standardShapes
+  simp
+
+theorem enumerateHandShapes_sevenPairs_iff_core
+    (input : HandEvaluationInput) :
+    .sevenPairs ∈ enumerateHandShapes input ↔
+      input.hand.fixedMelds.isEmpty ∧
+        TileCounts.IsSevenPairs input.hand.normalizedStanding := by
+  unfold enumerateHandShapes
+  by_cases hfixed : input.hand.fixedMelds.isEmpty
+  · rw [if_pos hfixed]
+    cases hseven : TileCounts.isSevenPairs input.hand.normalizedStanding
+    · constructor
+      · intro hmem
+        cases horphans :
+            TileCounts.isThirteenOrphans input.hand.normalizedStanding <;>
+          cases hpair : thirteenOrphansPair? input.hand.normalizedStanding <;>
+          simp [hfixed, hseven, horphans, hpair,
+            not_sevenPairs_mem_standardShapes] at hmem
+      · rintro ⟨_, hp⟩
+        have ht : TileCounts.isSevenPairs input.hand.normalizedStanding = true :=
+          (TileCounts.isSevenPairs_eq_true_iff _).mpr hp
+        rw [hseven] at ht
+        contradiction
+    · constructor
+      · intro _
+        refine ⟨hfixed, ?_⟩
+        exact (TileCounts.isSevenPairs_eq_true_iff _).mp hseven
+      · rintro ⟨_, hp⟩
+        simp [hfixed, hseven, not_sevenPairs_mem_standardShapes]
+  · simp [hfixed, not_sevenPairs_mem_standardShapes]
+
 def validateHandEvaluationInput
     (input : HandEvaluationInput) : Except HandEvaluationError Unit := do
   if input.hand.fixedMelds.length > 4 ||
