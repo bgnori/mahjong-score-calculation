@@ -8,12 +8,6 @@ namespace MahjongScore
 
 open MahjongDomain
 
-inductive SequenceWait where
-  | ryanmen
-  | kanchan
-  | penchan
-  deriving DecidableEq, Repr, BEq
-
 inductive WinningPlacement where
   | pair
   | sequence (index : Nat) (wait : SequenceWait)
@@ -47,24 +41,6 @@ def countAllDora
     countDoraIndicators hand context.uraDoraIndicators +
     if rules.akaDora then countAkaDora hand else 0
 
-def sequenceWinningWait
-    (suit : Suit) (start : Fin 7) (winningTile : Tile) : Option SequenceWait :=
-  match winningTile with
-  | .suited winningSuit rank =>
-      if winningSuit != suit then
-        none
-      else if rank.val < start.val || rank.val > start.val + 2 then
-        none
-      else if rank.val == start.val + 1 then
-        some .kanchan
-      else if
-        (start.val == 0 && rank.val == 2) ||
-        (start.val == 6 && rank.val == 6) then
-        some .penchan
-      else
-        some .ryanmen
-  | .honor _ => none
-
 def placementsOnMelds :
     Nat → List MentsuCandidate → Tile → List WinningPlacement
   | _, [], _ => []
@@ -72,7 +48,7 @@ def placementsOnMelds :
       let here :=
         match meld with
         | .shuntsu sequence =>
-            match sequenceWinningWait sequence.suit sequence.start tile with
+            match sequence.winningWait tile with
             | some wait => [.sequence index wait]
             | none => []
         | .koutsu meldTile =>
