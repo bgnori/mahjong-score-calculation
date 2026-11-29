@@ -136,6 +136,23 @@ def standardShapes (input : HandEvaluationInput) : List HandShape :=
 def thirteenOrphansPair? (counts : TileCounts) : Option Tile :=
   Tile.all.find? (fun tile => counts tile == 2)
 
+/-- On a thirteen-orphans configuration, extraction returns exactly its unique pair. -/
+theorem thirteenOrphansPair?_eq_some_iff
+    (counts : TileCounts) (complete : counts.IsThirteenOrphans) (pair : Tile) :
+    thirteenOrphansPair? counts = some pair ↔ counts pair = 2 := by
+  obtain ⟨unique, _, uniqueCount⟩ := complete.exists_unique_pair
+  have present : (thirteenOrphansPair? counts).isSome = true := by
+    simp only [thirteenOrphansPair?, List.find?_isSome, beq_iff_eq]
+    exact ⟨unique, Tile.mem_all unique, (uniqueCount unique).mpr rfl⟩
+  cases found : thirteenOrphansPair? counts with
+  | none => simp [found] at present
+  | some extracted =>
+      have count : counts extracted = 2 := by
+        have h := List.find?_some found
+        simpa using h
+      have same : extracted = unique := (uniqueCount extracted).mp count
+      simpa [uniqueCount pair, same] using (eq_comm (a := unique) (b := pair))
+
 def enumerateHandShapes (input : HandEvaluationInput) : List HandShape :=
   let regular := standardShapes input
   if input.hand.fixedMelds.isEmpty then
@@ -157,6 +174,41 @@ theorem not_sevenPairs_mem_standardShapes
     .sevenPairs ∉ standardShapes input := by
   unfold standardShapes
   simp
+
+theorem not_thirteenOrphans_mem_standardShapes
+    (input : HandEvaluationInput) (pair : Tile) :
+    .thirteenOrphans pair ∉ standardShapes input := by
+  unfold standardShapes
+  simp
+
+theorem enumerateHandShapes_thirteenOrphans_iff_core
+    (input : HandEvaluationInput) (pair : Tile) :
+    .thirteenOrphans pair ∈ enumerateHandShapes input ↔
+      input.hand.fixedMelds.isEmpty ∧
+        TileCounts.IsThirteenOrphans input.hand.normalizedStanding ∧
+        input.hand.normalizedStanding pair = 2 := by
+  by_cases fixed : input.hand.fixedMelds.isEmpty
+  · by_cases complete : input.hand.normalizedStanding.IsThirteenOrphans
+    · have hbool : input.hand.normalizedStanding.isThirteenOrphans = true :=
+        (TileCounts.isThirteenOrphans_eq_true_iff _).mpr complete
+      have hpair := thirteenOrphansPair?_eq_some_iff
+        input.hand.normalizedStanding complete pair
+      cases found : thirteenOrphansPair? input.hand.normalizedStanding with
+      | none =>
+          simp [enumerateHandShapes, fixed, hbool, complete, found,
+            not_thirteenOrphans_mem_standardShapes] at hpair ⊢
+          exact hpair
+      | some extracted =>
+          simp [enumerateHandShapes, fixed, hbool, complete, found,
+            not_thirteenOrphans_mem_standardShapes] at hpair ⊢
+          exact ⟨fun h => hpair.mp h.symm, fun h => (hpair.mpr h).symm⟩
+    · have hbool : input.hand.normalizedStanding.isThirteenOrphans = false := by
+        cases h : input.hand.normalizedStanding.isThirteenOrphans
+        · rfl
+        · exact False.elim (complete ((TileCounts.isThirteenOrphans_eq_true_iff _).mp h))
+      simp [enumerateHandShapes, fixed, hbool, complete,
+        not_thirteenOrphans_mem_standardShapes]
+  · simp [enumerateHandShapes, fixed, not_thirteenOrphans_mem_standardShapes]
 
 theorem enumerateHandShapes_sevenPairs_iff_core
     (input : HandEvaluationInput) :

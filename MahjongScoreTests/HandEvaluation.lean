@@ -11,6 +11,8 @@ open MahjongDomain MahjongScore
 assert_no_sorry winningPlacements_selectedComponent
 assert_no_sorry winningPlacements_isWinningInterpretation
 assert_no_sorry winningPlacements_hand_isWinningInterpretation
+assert_no_sorry thirteenOrphansPair?_eq_some_iff
+assert_no_sorry enumerateHandShapes_thirteenOrphans_iff_core
 
 namespace LegacySpecialShapes
 
@@ -215,6 +217,31 @@ def kokushiInput : HandEvaluationInput :=
       { evaluationContext m1 .ron with
         doraIndicators := [.normal m9] }
     rules := commonYonmaRules }
+
+example :
+    thirteenOrphansPair? kokushiInput.hand.normalizedStanding = some m1 ∧
+      .thirteenOrphans m1 ∈ enumerateHandShapes kokushiInput ∧
+      .thirteenOrphans z1 ∉ enumerateHandShapes kokushiInput := by
+  native_decide
+
+example :
+    let input := { kokushiInput with
+      hand := evaluationHand
+        [.normal m1, .normal m9, .normal p1, .normal p9,
+         .normal s1, .normal s9, .normal z1, .normal z2, .normal z3,
+         .normal z4, .normal z5, .normal z6, .normal z7, .normal z7] }
+    thirteenOrphansPair? input.hand.normalizedStanding = some z7 ∧
+      .thirteenOrphans z7 ∈ enumerateHandShapes input ∧
+      .thirteenOrphans m1 ∉ enumerateHandShapes input := by
+  native_decide
+
+example :
+    let input := { kokushiInput with
+      hand := { kokushiInput.hand with fixedMelds := [.pon m2 .toimen] } }
+    thirteenOrphansPair? input.hand.normalizedStanding = some m1 ∧
+      .thirteenOrphans m1 ∉ enumerateHandShapes input ∧
+      thirteenOrphansPair? (TileCounts.ofList [m1, m9, z1]) = none := by
+  native_decide
 
 def countedYakumanInput : HandEvaluationInput :=
   { hand := evaluationHand
