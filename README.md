@@ -32,6 +32,21 @@ lake build MahjongScoreTests
 The default build compiles `MahjongScore`. The test library is built explicitly.
 Lake resolves the shared domain from `../mahjong-domain-core`.
 
+## Settlement CLI
+
+`lake build mahjong-settle` builds a JSON command-line interface over the
+settlement modules for non-Lean consumers such as the game recording loader.
+It reads `{"requests": [...]}` from stdin and prints `{"results": [...]}`.
+Each request carries observed scoring inputs (`fu`, `han`, `yakuman_units`,
+`method`, `winner_seat`, `discarder_seat`, `dealer_seat`, `honba`,
+`kyotaku_point_balance`); each result returns the capped `base_value` from
+`resolveHandLimit` under `commonYonmaRules` and the `delta_a`/`delta_b`/
+`delta_c` five-component vectors (four players plus kyotaku) from
+`calculateDeltaA/B/C` with the Tenhou/Jantama yonma kyotaku and honba rows.
+Multi-ron priority is resolved by the caller: a non-priority winner is sent
+with zero honba and a zero kyotaku balance. Invalid input fails the process;
+it never substitutes defaults.
+
 ## Documentation
 
 - [Repository design](docs/point-calculation-repository-design.md): scope,

@@ -13,3 +13,6 @@ require mahjongDomain from "../mahjong-domain-core"
 lean_lib MahjongScore
 
 lean_lib MahjongScoreTests
+
+lean_exe «mahjong-settle» where
+  root := `MahjongSettle
