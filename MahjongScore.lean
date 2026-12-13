@@ -14,3 +14,4 @@ public import MahjongScore.Settlement.Rules
 public import MahjongScore.Settlement.DeltaA
 public import MahjongScore.Settlement.DeltaB
 public import MahjongScore.Settlement.DeltaC
+public import MahjongScore.Settlement.ObservedWin

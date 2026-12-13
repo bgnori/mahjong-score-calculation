@@ -34,8 +34,10 @@ Lake resolves the shared domain from `../mahjong-domain-core`.
 
 ## Settlement CLI
 
-`lake build mahjong-settle` builds a JSON command-line interface over the
-settlement modules for non-Lean consumers such as the game recording loader.
+Lean consumers can call `MahjongScore.settleObservedWin` directly for one
+accepted win. The caller resolves multi-ron priority before supplying honba
+and kyotaku. `lake build mahjong-settle` builds a JSON command-line interface
+over the same calculation for non-Lean consumers.
 It reads `{"requests": [...]}` from stdin and prints `{"results": [...]}`.
 Each request carries observed scoring inputs (`fu`, `han`, `yakuman_units`,
 `method`, `winner_seat`, `discarder_seat`, `dealer_seat`, `honba`,

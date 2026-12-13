@@ -51,21 +51,13 @@ def settleRequest (request : Json) : Except String Json := do
       pure none
     else do
       pure (some (← playerOfSeat (← discarderValue.getNat?)))
-  let (limit, baseValue) := resolveHandLimit han fu yakumanUnits commonYonmaRules
-  let value : HandValue := { baseValue, han, fu, yakumanUnits, limit }
-  let context : WinSettlementContext :=
-    { method, winnersByPriority := [winner], discarder, dealer }
-  let deltaA ← (calculateDeltaA value context).mapError settlementErrorMessage
-  let deltaB ←
-    (calculateDeltaB tenhouJantamaYonmaKyotakuRow (Int.ofNat kyotakuPointBalance) context).mapError
-      settlementErrorMessage
-  let deltaC ←
-    (calculateDeltaC tenhouJantamaYonmaHonbaRow honba context).mapError settlementErrorMessage
+  let result ← (settleObservedWin han fu yakumanUnits method winner dealer discarder honba
+    kyotakuPointBalance).mapError settlementErrorMessage
   return Json.mkObj [
-    ("base_value", toJson baseValue),
-    ("delta_a", deltaToJson deltaA),
-    ("delta_b", deltaToJson deltaB),
-    ("delta_c", deltaToJson deltaC)
+    ("base_value", toJson result.baseValue),
+    ("delta_a", deltaToJson result.deltaA),
+    ("delta_b", deltaToJson result.deltaB),
+    ("delta_c", deltaToJson result.deltaC)
   ]
 
 def main : IO UInt32 := do
