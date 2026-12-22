@@ -3,7 +3,6 @@ module
 public import MahjongScore
 public meta import MahjongScore.HandEvaluation.Types
 public meta import MahjongScore.HandEvaluation.Evaluator
-import Mathlib.Data.Fintype.Pi
 import Mathlib.Util.AssertNoSorry
 
 open MahjongDomain MahjongScore
