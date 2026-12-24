@@ -1,6 +1,8 @@
 module
 
 public import MahjongScore
+public meta import MahjongScore.PointVector
+public meta import MahjongScore.Settlement.Placement
 
 open MahjongScore
 
@@ -69,3 +71,18 @@ example :
         dealer := .player4 } =
       .error .noWinners := by
   rfl
+
+example :
+    rankByScoreFromInitialDealer ⟨31000, 19000, 31000, -1000, 20000⟩ .player2 =
+      [.player3, .player1, .player2, .player4] := by
+  native_decide
+
+example :
+    rankByScoreFromInitialDealer ⟨25000, 25000, 25000, 25000, 0⟩ .player4 =
+      [.player4, .player1, .player2, .player3] := by
+  native_decide
+
+example :
+    rankByScoreFromInitialDealer ⟨27000, 22000, 29000, 22000, 0⟩ .player1 =
+      [.player3, .player1, .player2, .player4] := by
+  native_decide

@@ -32,6 +32,15 @@ lake build MahjongScoreTests
 The default build compiles `MahjongScore`. The test library is built explicitly.
 Lake resolves the shared domain from `../mahjong-domain-core`.
 
+## Final placement
+
+`MahjongScore.rankByScoreFromInitialDealer` orders the four players from first
+to fourth by descending `Score`. For ties, it uses East 1 wind order starting
+at the supplied initial dealer, following `PlayerId.all` cyclically. Use it
+only when the rules select this tie-break (for example,
+[Tenhou four-player rules](https://tenhou.net/man/#RULE)). It does not award
+unclaimed kyotaku, decide when a match ends, or calculate settlement `Pt`.
+
 ## Settlement CLI
 
 Lean consumers can call `MahjongScore.settleObservedWin` directly for one
